@@ -11,12 +11,11 @@ import {
   TREASURE_VALUES,
   hazardName,
 } from './constants'
-import type { Card, Choice, GameConfig, GameState, Player, Rng } from './types'
+import type { Card, Choice, GameConfig, GameState, Player, Rng, Seat } from './types'
 
 const clone = (s: GameState): GameState => structuredClone(s)
 
 export const activePlayers = (s: GameState): Player[] => s.players.filter((p) => p.diving)
-export const me = (s: GameState): Player => s.players[0]
 
 export function shuffle<T>(arr: T[], rng: Rng): T[] {
   const a = [...arr]
@@ -27,13 +26,21 @@ export function shuffle<T>(arr: T[], rng: Rng): T[] {
   return a
 }
 
-export function createGame(playerCount: number, opts: Partial<GameConfig> = {}): GameState {
+/** 真人依序入座，不足 total 的座位由電腦補滿（顏色不重複，電腦撞名時加註） */
+export function fillSeats(humanNames: string[], total: number): Seat[] {
+  const palette = [ME, ...BOTS]
+  return palette.slice(0, Math.max(total, humanNames.length)).map(({ name, color }, i) => {
+    if (i < humanNames.length) return { name: humanNames[i], color, bot: false }
+    return { name: humanNames.includes(name) ? `${name}（電腦）` : name, color, bot: true }
+  })
+}
+
+export function createGame(seats: Seat[], opts: Partial<GameConfig> = {}): GameState {
   const config: GameConfig = {
-    playerCount,
+    playerCount: seats.length,
     rounds: opts.rounds ?? DEFAULT_ROUNDS,
     decideSeconds: opts.decideSeconds ?? DEFAULT_DECIDE_SECONDS,
   }
-  const seats = [{ ...ME, isMe: true }, ...BOTS.slice(0, playerCount - 1).map((b) => ({ ...b, isMe: false }))]
   return {
     config,
     round: 0,
@@ -42,7 +49,8 @@ export function createGame(playerCount: number, opts: Partial<GameConfig> = {}):
       id,
       name: p.name,
       color: p.color,
-      isMe: p.isMe,
+      bot: p.bot,
+      takenOver: false,
       camp: 0,
       carry: 0,
       diving: true,
@@ -126,7 +134,7 @@ export function beginDecision(prev: GameState): GameState {
   s.phase = 'decide'
   s.left = s.config.decideSeconds
   s.players.forEach((p) => (p.choice = null))
-  s.msg = me(s).diving ? '要繼續出航，還是返航回港？' : '你已回港，正在觀戰'
+  s.msg = '要繼續出航，還是返航回港？'
   return s
 }
 
@@ -148,14 +156,23 @@ export function pick(prev: GameState, playerId: number, choice: Choice): GameSta
 
 export const everyoneDecided = (s: GameState): boolean => activePlayers(s).every((p) => p.choice)
 
-/** 倒數一秒；歸零時：電腦補選、玩家自己沒選就自動返航 */
+/** 真人斷線：座位改由電腦操作，水滴與已做的選擇都保留 */
+export function takeOver(prev: GameState, playerId: number): GameState {
+  if (!prev.players[playerId] || prev.players[playerId].bot) return prev
+  const s = clone(prev)
+  s.players[playerId].bot = true
+  s.players[playerId].takenOver = true
+  return s
+}
+
+/** 倒數一秒；歸零時：電腦補選、真人沒選就自動返航 */
 export function tick(prev: GameState, rng: Rng): GameState {
   if (prev.phase !== 'decide') return prev
   const s = clone(prev)
   s.left--
   if (s.left <= 0) {
     s.players.forEach((p) => {
-      if (p.diving && !p.choice) p.choice = p.isMe ? 'back' : botChoice(s, p, rng)
+      if (p.diving && !p.choice) p.choice = p.bot ? botChoice(s, p, rng) : 'back'
     })
   }
   return s
@@ -205,4 +222,4 @@ export function endRound(prev: GameState, why: string): GameState {
 }
 
 /** 本輪排名（港口水滴由多到少） */
-export const ranking = (s: GameState): Player[] => [...s.players].sort((a, b) => b.camp - a.camp)
+export const ranking = <P extends Player>(s: { players: P[] }): P[] => [...s.players].sort((a, b) => b.camp - a.camp)

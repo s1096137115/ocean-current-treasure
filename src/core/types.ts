@@ -8,11 +8,21 @@ export type Card =
 
 export type Choice = 'go' | 'back'
 
+/** 開局時的座位；index 就是 Player.id */
+export interface Seat {
+  name: string
+  color: string
+  bot: boolean
+}
+
 export interface Player {
   id: number
   name: string
   color: string
-  isMe: boolean
+  /** 由電腦操作（補位，或真人斷線後接手） */
+  bot: boolean
+  /** 原本是真人，斷線後改由電腦接手 */
+  takenOver: boolean
   /** 港口（安全）的水滴 */
   camp: number
   /** 身上（還沒保住）的水滴 */
@@ -59,6 +69,26 @@ export interface GameState {
   phase: Phase
   msg: string
   /** 決策剩餘秒數 */
+  left: number
+  roundEnd: RoundEnd | null
+}
+
+/** 給某一位玩家看的玩家資料：揭曉前，別人的 choice 一律是 null，只看得到 decided */
+export interface PlayerView extends Player {
+  decided: boolean
+}
+
+/** 給某一位玩家看的畫面狀態：不含牌堆內容，連線時只傳這個 */
+export interface GameView {
+  config: GameConfig
+  myId: number
+  round: number
+  players: PlayerView[]
+  path: Card[]
+  deckLeft: number
+  pool: number
+  phase: Phase
+  msg: string
   left: number
   roundEnd: RoundEnd | null
 }

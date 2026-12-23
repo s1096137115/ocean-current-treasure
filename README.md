@@ -1,6 +1,6 @@
 # 洋流尋寶（Ocean Current Treasure）
 
-直式手機版、推運氣＋同時決策的派對桌遊。目前為**單機版**：你和 2～7 個電腦玩家對戰。
+直式手機版、推運氣＋同時決策的派對桌遊。可**單機**和 2～7 個電腦玩家對戰，也可**連線對戰**（3～8 人，不足由電腦補位）。
 
 ## 執行
 
@@ -21,13 +21,26 @@ src/
     types.ts      資料型別（GameState、Player、Card…）
     constants.ts  卡牌、危險、電腦玩家等常數
     game.ts       規則：舊 state → 新 state 的純函式
+    view.ts       完整狀態 → 某位玩家看得到的狀態（遮蔽牌堆與未揭曉的選擇）
+  flow/
+    engine.ts     計時、翻牌節奏、電腦玩家；單機與房主共用
+  net/    連線（PeerJS／WebRTC）
+    protocol.ts   訊息格式與檢查
+    room.ts       共用型別、房號、斷線偵測
+    host.ts       房主：唯一權威，跑 engine 並把各自的 view 傳給每位玩家
+    guest.ts      加入者：只送操作、照收到的 view 顯示
   ui/     React 畫面
-    useGame.ts    把 core 串成會自己跑的流程（計時、電腦思考）≈ ViewModel
-    App.tsx       版面、手機尺寸預覽、設定
+    useGame.ts    單機：engine → React ≈ ViewModel
+    useRoom.ts    連線：HostRoom／GuestRoom → React
+    App.tsx       畫面切換、手機尺寸預覽、設定
     components/   各區塊元件
     styles.css    樣式（沿用原型）
   main.tsx  進入點
 docs/prototype.html  原始單檔原型（對照用）
 ```
 
-`net/`（多人連線）尚未建立。
+## 連線對戰
+
+- 房主的瀏覽器就是主機，沒有自架伺服器；房主離開這局就結束，請保持畫面開著、不要鎖屏。
+- 玩家斷線由電腦接手，不能重連回原座位；整局結束回等候室後可再加入。
+- 配對使用 PeerJS 的免費公用伺服器。它沒有可用的中繼（TURN），部分網路（例如某些行動網路、公司網路）之間會連不上。

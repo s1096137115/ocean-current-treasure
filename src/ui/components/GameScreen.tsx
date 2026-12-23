@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { hazardName, me, type Card, type GameState, type HazardKind, type Player } from '../../core'
+import { hazardName, me, others, type Card, type GameView, type HazardKind, type Player } from '../../core'
 import { HazardIcon, Drop } from '../icons'
 
 export function Avatar({ p, className = '' }: { p: Player; className?: string }) {
@@ -10,16 +10,16 @@ export function Avatar({ p, className = '' }: { p: Player; className?: string })
   )
 }
 
-const showReveal = (s: GameState) => s.phase === 'reveal' || s.phase === 'settle'
+const showReveal = (s: GameView) => s.phase === 'reveal' || s.phase === 'settle'
 
 function ChoiceBadge({ p }: { p: Player }) {
   if (!p.choice) return null
   return <span className={`badge flip ${p.choice}`}>{p.choice === 'go' ? '出' : '返'}</span>
 }
 
-export function Players({ s }: { s: GameState }) {
-  const others = s.players.slice(1)
-  const wait = others.filter((p) => p.diving && !p.choice).length
+export function Players({ s }: { s: GameView }) {
+  const list = others(s)
+  const wait = list.filter((p) => p.diving && !p.decided).length
   const hint =
     s.phase === 'decide'
       ? wait
@@ -31,18 +31,18 @@ export function Players({ s }: { s: GameState }) {
   return (
     <section data-zone="其他玩家" id="zPl">
       <div
-        className={'pls' + (others.length > 4 ? ' many' : '')}
-        style={{ gridTemplateColumns: `repeat(${Math.min(4, others.length)},minmax(0,1fr))` }}
+        className={'pls' + (list.length > 4 ? ' many' : '')}
+        style={{ gridTemplateColumns: `repeat(${Math.min(4, list.length)},minmax(0,1fr))` }}
       >
-        {others.map((p) => {
+        {list.map((p) => {
           let st = ''
           let badge: React.ReactNode = null
           if (!p.diving) {
             st = 'out'
             badge = <span className="badge camp">港</span>
           } else if (s.phase === 'decide') {
-            st = p.choice ? 'done' : 'think'
-            if (p.choice) badge = <span className="badge ok">✓</span>
+            st = p.decided ? 'done' : 'think'
+            if (p.decided) badge = <span className="badge ok">✓</span>
           } else if (showReveal(s)) {
             badge = <ChoiceBadge p={p} />
           }
@@ -50,7 +50,7 @@ export function Players({ s }: { s: GameState }) {
             <div key={p.id} className={`pl ${st}`}>
               <Avatar p={p} />
               {badge}
-              <span className="nm">{p.name}</span>
+              <span className="nm">{p.takenOver ? '電腦代打' : p.name}</span>
               <span className="cy num">
                 <Drop />
                 {p.diving ? p.carry : p.camp}
@@ -81,7 +81,7 @@ function CardView({ c, isNew }: { c: Card; isNew: boolean }) {
   )
 }
 
-export function Path({ s }: { s: GameState }) {
+export function Path({ s }: { s: GameView }) {
   const pathRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = pathRef.current
@@ -121,7 +121,7 @@ export function Path({ s }: { s: GameState }) {
   )
 }
 
-export function MyStatus({ s }: { s: GameState }) {
+export function MyStatus({ s }: { s: GameView }) {
   const m = me(s)
   const status = !m.diving ? '已回港' : s.phase === 'decide' ? (m.choice ? '已決定' : '思考中') : '海上'
   const st = m.diving ? (s.phase === 'decide' ? (m.choice ? 'done' : 'think') : '') : 'out'
@@ -150,7 +150,7 @@ export function MyStatus({ s }: { s: GameState }) {
   )
 }
 
-export function Actions({ s, onChoose }: { s: GameState; onChoose: (c: 'go' | 'back') => void }) {
+export function Actions({ s, onChoose }: { s: GameView; onChoose: (c: 'go' | 'back') => void }) {
   const m = me(s)
   if (!m.diving) {
     return (

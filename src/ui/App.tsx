@@ -1,14 +1,20 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { useGame } from './useGame'
-import { GearIcon } from './icons'
-import { Actions, MyStatus, Path, Players } from './components/GameScreen'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { cleanName } from '../net/protocol'
+import { GameTable } from './components/GameTable'
+import { Home, Lobby, MenuHeader } from './components/Menu'
 import { FRAMES, RoundEndSheet, SettingsSheet, type UiConfig } from './components/Sheets'
+import { useGame } from './useGame'
+import { useRoom } from './useRoom'
+
+const NAME_KEY = 'nickname'
 
 export default function App() {
   const [cfg, setCfg] = useState<UiConfig>({ n: 5, frame: '390x844', zones: false })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [caption, setCaption] = useState('')
-  const { state: s, choose, nextRound } = useGame(cfg.n)
+  const [solo, setSolo] = useState(false)
+  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '')
+  const online = useRoom()
 
   // 寬螢幕時把畫面縮成指定手機尺寸預覽（與原型相同邏輯）
   useEffect(() => {
@@ -39,44 +45,119 @@ export default function App() {
     })
   })
 
-  const onCfgChange = (next: UiConfig) => {
-    if (next.n !== cfg.n) setSettingsOpen(false) // 改人數會重新開局
-    setCfg(next)
+  const openSettings = () => setSettingsOpen(true)
+  const closeSettings = () => setSettingsOpen(false)
+  const rename = (s: string) => {
+    setName(s)
+    localStorage.setItem(NAME_KEY, cleanName(s))
   }
 
-  const sheet = settingsOpen ? (
-    <SettingsSheet cfg={cfg} onChange={onCfgChange} onClose={() => setSettingsOpen(false)} />
-  ) : s.phase === 'end' && s.roundEnd ? (
-    <RoundEndSheet s={s} onNext={nextRound} />
-  ) : null
+  const settings = (leave?: { label: string; run: () => void }) =>
+    settingsOpen && (
+      <SettingsSheet
+        cfg={cfg}
+        showCount={solo}
+        onChange={(next) => {
+          if (next.n !== cfg.n) closeSettings() // 改人數會重新開局
+          setCfg(next)
+        }}
+        onClose={closeSettings}
+        onLeave={
+          leave && {
+            label: leave.label,
+            run: () => {
+              closeSettings()
+              leave.run()
+            },
+          }
+        }
+      />
+    )
+
+  const r = online.state
+  let screen: ReactNode
+  if (solo) {
+    const leave = { label: '回首頁', run: () => setSolo(false) }
+    screen = <SoloGame n={cfg.n} onSettings={openSettings} settings={settings(leave)} />
+  } else if (r?.status === 'playing' && r.view) {
+    const isHost = r.role === 'host'
+    const leave = { label: isHost ? '關閉房間（這局會結束）' : '離開這局（由電腦接手）', run: online.leave }
+    screen = (
+      <>
+        <GameTable s={r.view} onChoose={(c) => online.room.current?.choose(c)} onSettings={openSettings} />
+        <Sheet>
+          {settings(leave) ||
+            (r.view.phase === 'end' && r.view.roundEnd && (
+              <RoundEndSheet
+                s={r.view}
+                lastLabel="回等候室"
+                onNext={isHost ? () => online.room.current?.next() : undefined}
+              />
+            ))}
+        </Sheet>
+      </>
+    )
+  } else if (r && r.status !== 'closed') {
+    screen = (
+      <>
+        <MenuHeader title="等候室" onSettings={openSettings} />
+        <Lobby
+          code={r.code}
+          lobby={r.lobby}
+          isHost={r.role === 'host'}
+          onTotal={(n) => online.room.current?.setTotal(n)}
+          onStart={() => online.room.current?.start()}
+          onLeave={online.leave}
+        />
+        <Sheet>{settings()}</Sheet>
+      </>
+    )
+  } else {
+    screen = (
+      <>
+        <MenuHeader title="" onSettings={openSettings} />
+        <Home
+          name={name}
+          notice={r?.notice ?? ''}
+          onName={rename}
+          onSolo={() => {
+            online.leave()
+            setSolo(true)
+          }}
+          onHost={() => online.host(cleanName(name))}
+          onJoin={(code) => online.join(code, cleanName(name))}
+        />
+        <Sheet>{settings()}</Sheet>
+      </>
+    )
+  }
 
   return (
     <div className="stage">
       <div className="wrap">
-        <div className="phone">
-          <header data-zone="回合列" id="zTop">
-            <div className="t">
-              第 <span className="num">{s.round}</span> 輪／共 {s.config.rounds} 輪
-              <small>
-                第 <span className="num">{s.path.length}</span> 張卡 · 牌堆 <span className="num">{s.deck.length}</span>
-              </small>
-            </div>
-            <button className="gear" aria-label="設定" onClick={() => setSettingsOpen(true)}>
-              <GearIcon />
-            </button>
-          </header>
-          <Players s={s} />
-          <Path s={s} />
-          <MyStatus s={s} />
-          <Actions s={s} onChoose={choose} />
-          {sheet && (
-            <div className="sheet">
-              <div className="sh">{sheet}</div>
-            </div>
-          )}
-        </div>
+        <div className="phone">{screen}</div>
       </div>
       <p className="cap">{caption}</p>
     </div>
+  )
+}
+
+function Sheet({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return (
+    <div className="sheet">
+      <div className="sh">{children}</div>
+    </div>
+  )
+}
+
+function SoloGame({ n, onSettings, settings }: { n: number; onSettings: () => void; settings: ReactNode }) {
+  const { view: s, choose, nextRound } = useGame(n)
+  if (!s) return null
+  return (
+    <>
+      <GameTable s={s} onChoose={choose} onSettings={onSettings} />
+      <Sheet>{settings || (s.phase === 'end' && s.roundEnd && <RoundEndSheet s={s} onNext={nextRound} />)}</Sheet>
+    </>
   )
 }

@@ -1,7 +1,16 @@
-import { MAX_PLAYERS, MIN_PLAYERS, ranking, type GameState } from '../../core'
+import { MAX_PLAYERS, MIN_PLAYERS, ranking, type GameView } from '../../core'
 import { Avatar } from './GameScreen'
 
-export function RoundEndSheet({ s, onNext }: { s: GameState; onNext: () => void }) {
+export function RoundEndSheet({
+  s,
+  onNext,
+  lastLabel = '再玩一局',
+}: {
+  s: GameView
+  /** 沒給代表不是由我決定（連線時的加入者），改顯示等待文字 */
+  onNext?: () => void
+  lastLabel?: string
+}) {
   const end = s.roundEnd!
   return (
     <>
@@ -19,9 +28,13 @@ export function RoundEndSheet({ s, onNext }: { s: GameState; onNext: () => void 
           </div>
         )
       })}
-      <button className="primary" onClick={onNext}>
-        {end.isLastRound ? '再玩一局' : '下一輪'}
-      </button>
+      {onNext ? (
+        <button className="primary" onClick={onNext}>
+          {end.isLastRound ? lastLabel : '下一輪'}
+        </button>
+      ) : (
+        <p className="waiting">{end.isLastRound ? '等房主回到等候室…' : '等房主開始下一輪…'}</p>
+      )}
     </>
   )
 }
@@ -44,24 +57,33 @@ export function SettingsSheet({
   cfg,
   onChange,
   onClose,
+  showCount,
+  onLeave,
 }: {
   cfg: UiConfig
   onChange: (c: UiConfig) => void
   onClose: () => void
+  /** 只有單機對局中才能在這裡改人數 */
+  showCount: boolean
+  onLeave?: { label: string; run: () => void }
 }) {
   const counts = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
   return (
     <>
-      <h2>原型設定</h2>
-      <p>改人數會重新開局。</p>
-      <div className="lbl">玩家人數（含你）</div>
-      <div className="row">
-        {counts.map((n) => (
-          <button key={n} className={'chip num' + (cfg.n === n ? ' on' : '')} onClick={() => onChange({ ...cfg, n })}>
-            {n}
-          </button>
-        ))}
-      </div>
+      <h2>設定</h2>
+      {showCount && (
+        <>
+          <p>改人數會重新開局。</p>
+          <div className="lbl">玩家人數（含你）</div>
+          <div className="row">
+            {counts.map((n) => (
+              <button key={n} className={'chip num' + (cfg.n === n ? ' on' : '')} onClick={() => onChange({ ...cfg, n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="lbl">電腦上預覽的手機尺寸</div>
       <div className="row">
         {Object.keys(FRAMES).map((f) => (
@@ -82,6 +104,11 @@ export function SettingsSheet({
       <button className="primary" onClick={onClose}>
         完成
       </button>
+      {onLeave && (
+        <button className="secondary" onClick={onLeave.run}>
+          {onLeave.label}
+        </button>
+      )}
     </>
   )
 }
