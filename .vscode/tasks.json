@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "detail": "啟動 Vite 開發伺服器（http://localhost:5173）",
+      "type": "npm",
+      "script": "dev",
+      "args": ["--port", "5173", "--strictPort"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": {
+          "activesBegins": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "Local"
+        }
+      }
+    },
+    {
+      "label": "stop dev",
+      "detail": "停止開發伺服器（結束偵錯時自動執行）",
+      "type": "shell",
+      "command": "echo ${input:terminateDev}",
+      "problemMatcher": []
+    },
+    {
+      "label": "build",
+      "type": "npm",
+      "script": "build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$tsc"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "terminateDev",
+      "type": "command",
+      "command": "workbench.action.tasks.terminate",
+      "args": "dev"
+    }
+  ]
+}
