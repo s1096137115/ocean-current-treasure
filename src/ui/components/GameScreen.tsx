@@ -1,6 +1,16 @@
-import { useEffect, useRef } from 'react'
-import { hazardName, me, others, type Card, type GameView, type HazardKind, type Player } from '../../core'
-import { HazardIcon, Drop } from '../icons'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ME,
+  hazardName,
+  me,
+  others,
+  type Card,
+  type GameView,
+  type HazardKind,
+  type Player,
+  type PlayerView,
+} from '../../core'
+import { ChevronIcon, HazardIcon, Drop } from '../icons'
 
 export function Avatar({ p, className = '' }: { p: Player; className?: string }) {
   return (
@@ -17,8 +27,14 @@ function ChoiceBadge({ p }: { p: Player }) {
   return <span className={`badge flip ${p.choice}`}>{p.choice === 'go' ? '出' : '返'}</span>
 }
 
+/** 右欄一排放得下的其他玩家人數；超過才需要左右滑與展開 */
+const ONE_ROW = 4
+
+/** 左欄固定是自己，右欄才是其他人；只影響顯示，不動實際座位 */
 export function Players({ s }: { s: GameView }) {
+  const [open, setOpen] = useState(false)
   const list = others(s)
+  const fits = list.length <= ONE_ROW
   const wait = list.filter((p) => p.diving && !p.decided).length
   const hint =
     s.phase === 'decide'
@@ -27,40 +43,76 @@ export function Players({ s }: { s: GameView }) {
         : '全員已決定，準備揭曉'
       : s.phase === 'reveal'
         ? '同時揭曉！'
-        : '頭像下方：海上的人顯示身上水滴，已回港顯示總數'
+        : '海上顯示身上水滴，已回港顯示總數'
   return (
-    <section data-zone="其他玩家" id="zPl">
-      <div
-        className={'pls' + (list.length > 4 ? ' many' : '')}
-        style={{ gridTemplateColumns: `repeat(${Math.min(4, list.length)},minmax(0,1fr))` }}
-      >
-        {list.map((p) => {
-          let st = ''
-          let badge: React.ReactNode = null
-          if (!p.diving) {
-            st = 'out'
-            badge = <span className="badge camp">港</span>
-          } else if (s.phase === 'decide') {
-            st = p.decided ? 'done' : 'think'
-            if (p.decided) badge = <span className="badge ok">✓</span>
-          } else if (showReveal(s)) {
-            badge = <ChoiceBadge p={p} />
-          }
-          return (
-            <div key={p.id} className={`pl ${st}`}>
-              <Avatar p={p} />
-              {badge}
-              <span className="nm">{p.takenOver ? '電腦代打' : p.name}</span>
-              <span className="cy num">
-                <Drop />
-                {p.diving ? p.carry : p.camp}
-              </span>
-            </div>
-          )
-        })}
+    <section data-zone="玩家" id="zPl">
+      <div className={'mecol' + (open ? ' open' : '')}>
+        <PlayerCell s={s} p={me(s)} mine />
       </div>
-      <div className="plhint">{hint}</div>
+      <div className="rest">
+        <div className={'pls ' + (fits ? 'fit' : open ? 'grid' : 'scroll')}>
+          {list.map((p) => (
+            <PlayerCell key={p.id} s={s} p={p} />
+          ))}
+        </div>
+        {fits ? (
+          <div className="plhint">{hint}</div>
+        ) : (
+          <button
+            className={'plhint' + (open ? ' open' : '')}
+            aria-expanded={open}
+            aria-label={`${hint}，${open ? '收合玩家清單' : '展開所有玩家'}`}
+            onClick={() => setOpen(!open)}
+          >
+            {hint}
+            <ChevronIcon />
+          </button>
+        )}
+      </div>
     </section>
+  )
+}
+
+function PlayerCell({ s, p, mine = false }: { s: GameView; p: PlayerView; mine?: boolean }) {
+  let st = ''
+  let badge: React.ReactNode = null
+  if (!p.diving) {
+    st = 'out'
+    badge = <span className="badge camp">港</span>
+  } else if (s.phase === 'decide') {
+    st = p.decided ? 'done' : 'think'
+    if (p.decided) badge = <span className="badge ok">✓</span>
+  } else if (showReveal(s)) {
+    badge = <ChoiceBadge p={p} />
+  }
+  return (
+    <div className={`pl ${st}${mine ? ' me' : ''}`}>
+      <Avatar p={p} />
+      {badge}
+      {mine ? (
+        <>
+          <span className="nm">
+            <i>我</i>
+            {/* 單機時名字就叫「我」，不重複顯示 */}
+            {p.name !== ME.name && ` ${p.name}`}
+          </span>
+          <div className="mine">
+            <small>身上</small>
+            <b className="num risk">{p.carry}</b>
+            <small>港口</small>
+            <b className="num safe">{p.camp}</b>
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="nm">{p.takenOver ? '電腦代打' : p.name}</span>
+          <span className="cy num">
+            <Drop />
+            {p.diving ? p.carry : p.camp}
+          </span>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -117,35 +169,6 @@ export function Path({ s }: { s: GameView }) {
         </div>
       </div>
       <div className={'msg' + (s.phase === 'bust' ? ' hot' : '')}>{s.msg}</div>
-    </section>
-  )
-}
-
-export function MyStatus({ s }: { s: GameView }) {
-  const m = me(s)
-  const status = !m.diving ? '已回港' : s.phase === 'decide' ? (m.choice ? '已決定' : '思考中') : '海上'
-  const st = m.diving ? (s.phase === 'decide' ? (m.choice ? 'done' : 'think') : '') : 'out'
-  return (
-    <section data-zone="我的狀態" id="zMe">
-      <div className={`pl ${st}`}>
-        <Avatar p={m} />
-        {showReveal(s) && <ChoiceBadge p={m} />}
-        <span className="nm">{status}</span>
-      </div>
-      <div className="stat risk">
-        <small>身上（還沒保住）</small>
-        <b className="num">
-          <Drop />
-          {m.carry}
-        </b>
-      </div>
-      <div className="stat safe">
-        <small>港口（安全）</small>
-        <b className="num">
-          <Drop />
-          {m.camp}
-        </b>
-      </div>
     </section>
   )
 }

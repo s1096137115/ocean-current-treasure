@@ -1,6 +1,6 @@
 import type { Choice, GameView } from '../../core'
 import { GearIcon } from '../icons'
-import { Actions, MyStatus, Path, Players } from './GameScreen'
+import { Actions, Path, Players } from './GameScreen'
 
 /** 對局畫面，單機與連線共用；資料只來自 GameView */
 export function GameTable({
@@ -27,7 +27,6 @@ export function GameTable({
       </header>
       <Players s={s} />
       <Path s={s} />
-      <MyStatus s={s} />
       <Actions s={s} onChoose={onChoose} />
     </>
   )

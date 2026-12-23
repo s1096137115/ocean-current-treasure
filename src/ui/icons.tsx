@@ -28,6 +28,14 @@ export function HazardIcon({ kind }: { kind: HazardKind }) {
   )
 }
 
+export function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 9l7 7 7-7" />
+    </svg>
+  )
+}
+
 export function GearIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -21,24 +21,47 @@ header .t small{color:var(--dim);font-weight:500;font-size:13px;margin-left:6px}
 .gear{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim)}
 .gear svg{width:22px;height:22px}
 
-#zPl{padding:10px 12px 8px;border-bottom:1px solid var(--line)}
-.pls{display:grid;gap:6px 4px}
-.pl{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
-.av{--s:48px;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;font-weight:700;color:#06242f;position:relative;font-size:calc(var(--s)*.38)}
-.pls.many .av{--s:40px}
+/* 左欄自己｜直線｜右欄其他人。直線是右欄的左框線，高度跟著整區，展開時會延伸到底 */
+#zPl{display:flex;border-bottom:1px solid var(--line)}
+.mecol{flex:none;width:96px;background:rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:center}
+.rest{flex:1;display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.28)}
+.pls{padding:8px 6px 0}
+.pls.fit{display:flex}
+.pls.fit .pl{flex:1}
+.pls.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px}
+/* 橫向清單：每格寬度讓右邊露出半格，提示還能滑；左邊滑到直線就被裁掉 */
+.pls.scroll{display:flex;overflow-x:auto;padding-left:0;padding-right:0;scrollbar-width:none}
+.pls.scroll::-webkit-scrollbar{display:none}
+.pls.scroll .pl{flex:0 0 calc(100%/3.5)}
+.pl{--b:32px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding:10px 2px 6px}
+.av{--s:44px;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;font-weight:700;color:#06242f;position:relative;font-size:calc(var(--s)*.38)}
 .av::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent}
 .pl.think .av::before{border:2px dashed var(--dim);animation:spin 3s linear infinite}
 .pl.done .av::before{border-color:var(--kelp);box-shadow:0 0 0 3px rgba(63,208,176,.18)}
 .pl.out .av{filter:grayscale(.9) brightness(.65)}
-.pl .nm{font-size:13px;color:var(--dim);line-height:1.2;white-space:nowrap}
+.pl .nm{max-width:100%;margin-top:5px;font-size:13px;color:var(--dim);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl .cy{font-size:13px;display:flex;align-items:center;gap:3px;line-height:1.1}
-.badge{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;font-size:13px;font-weight:700;display:grid;place-items:center;color:#06242f}
+.badge{position:absolute;right:calc(50% - var(--b));top:2px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;font-size:13px;font-weight:700;display:grid;place-items:center;color:#06242f}
 .badge.go{background:var(--kelp)}
 .badge.back{background:var(--coral);color:#2b0700}
 .badge.camp{background:#cfd8da;font-size:12px}
 .badge.ok{background:var(--kelp);width:24px;padding:0}
+.pl.me{--b:38px;padding:12px 6px 10px}
+.pl.me .av{--s:56px;transition:width .2s,height .2s}
+.mecol.open .pl.me{--b:44px}
+.mecol.open .av{--s:68px}
+.pl.me .nm{color:#fff;font-weight:700;line-height:20px}
+.pl.me .nm i{display:inline-block;font-style:normal;font-size:12px;line-height:18px;padding:0 6px;border-radius:6px;background:#8fe3ff;color:#06242f}
+.mine{margin-top:4px;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:2px 8px;line-height:1.3}
+.mine small{font-size:12px;color:var(--dim)}
+.mine b{font-size:15px;text-align:right}
+.mine .risk{color:#ffd9a0}
+.mine .safe{color:var(--kelp)}
 .flip{animation:flip .5s ease-out both}
-.plhint{font-size:13px;color:var(--dim);text-align:center;margin-top:6px;min-height:20px}
+.plhint{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:32px;font-size:13px;color:var(--dim)}
+button.plhint{min-height:44px}
+.plhint svg{width:20px;height:20px;color:var(--ink);transition:transform .2s}
+.plhint.open svg{transform:rotate(180deg)}
 
 #zPath{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:10px 0;gap:10px;position:relative}
 .path{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 10px;scroll-snap-type:x proximity;scrollbar-width:none}
@@ -60,14 +83,6 @@ header .t small{color:var(--dim);font-weight:500;font-size:13px;margin-left:6px}
 .hzs span.x2{background:var(--coral);color:#fff}
 .msg{margin:0 16px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25);font-size:14px;text-align:center;min-height:38px}
 .msg.hot{background:var(--coral);color:#2b0700;font-weight:700}
-
-#zMe{margin:0 12px;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.22);display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 14px;align-items:center}
-#zMe .av{--s:44px}
-.stat{display:flex;flex-direction:column;line-height:1.15}
-.stat small{font-size:13px;color:var(--dim)}
-.stat b{font-size:24px;display:flex;align-items:center;gap:4px}
-.stat.risk b{color:#ffd9a0}
-.stat.safe b{color:var(--kelp)}
 
 #zAct{padding:10px 12px 14px}
 .timer{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-bottom:8px}
@@ -129,19 +144,24 @@ body.zones [data-zone]::after{content:attr(data-zl);position:absolute;right:6px;
 
 @container (max-height:720px){
  header{padding:6px 12px 4px}
- #zPl{padding:6px 10px 4px}
- .plhint{display:none}
- .pls.many{gap:2px 4px}
- .pls.many .pl{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:4px}
- .pls.many .av{grid-column:1/-1;justify-self:center;--s:34px}
+ .mecol{width:88px}
+ .pls{padding-top:2px}
+ .pls.grid{row-gap:0}
+ .pl{--b:29px;padding:9px 2px 3px;gap:1px}
+ .pl .av{--s:34px}
+ .badge{top:0}
+ .pl.me{--b:32px;padding:9px 4px 6px}
+ .pl.me .av{--s:44px}
+ .mecol.open .pl.me{--b:38px}
+ .mecol.open .av{--s:56px}
+ .mine{margin-top:2px;row-gap:0}
+ div.plhint{min-height:26px}
+ button.plhint{min-height:36px}
  #zPath{gap:6px;padding:4px 0}
  .card{width:56px}
  .card .v{font-size:24px}
  .card.hz svg{width:26px;height:26px}
  .msg{padding:6px 10px;min-height:0;font-size:13px}
- #zMe{padding:6px 12px}
- #zMe .av{--s:36px}
- .stat b{font-size:20px}
  #zAct{padding:6px 12px 10px}
  .timer{margin-bottom:6px}
  .bt,.watch{min-height:56px}
