@@ -21,6 +21,7 @@ export interface Room {
   leave(): void
   /** 以下只有房主有作用 */
   setTotal(n: number): void
+  setDecideSeconds(n: number): void
   start(): void
   next(): void
 }

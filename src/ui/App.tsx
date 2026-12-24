@@ -106,6 +106,7 @@ export default function App() {
           lobby={r.lobby}
           isHost={r.role === 'host'}
           onTotal={(n) => online.room.current?.setTotal(n)}
+          onDecideSeconds={(n) => online.room.current?.setDecideSeconds(n)}
           onStart={() => online.room.current?.start()}
           onLeave={online.leave}
         />

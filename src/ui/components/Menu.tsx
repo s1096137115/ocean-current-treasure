@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MAX_PLAYERS, MIN_PLAYERS, fillSeats } from '../../core'
+import { DECIDE_SECONDS_OPTIONS, MAX_PLAYERS, MIN_PLAYERS, fillSeats } from '../../core'
 import { NAME_MAX, cleanName, type LobbyInfo } from '../../net/protocol'
 import { CODE_LENGTH, cleanCode } from '../../net/room'
 import { GearIcon } from '../icons'
@@ -83,6 +83,7 @@ export function Lobby({
   lobby,
   isHost,
   onTotal,
+  onDecideSeconds,
   onStart,
   onLeave,
 }: {
@@ -90,6 +91,7 @@ export function Lobby({
   lobby: LobbyInfo | null
   isHost: boolean
   onTotal: (n: number) => void
+  onDecideSeconds: (n: number) => void
   onStart: () => void
   onLeave: () => void
 }) {
@@ -103,7 +105,7 @@ export function Lobby({
       </main>
     )
   }
-  const { names, myIndex, total } = lobby
+  const { names, myIndex, total, decideSeconds } = lobby
   const counts = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
   return (
     <main className="menu">
@@ -137,13 +139,28 @@ export function Lobby({
               </button>
             ))}
           </div>
+          <div className="lbl">每回合選擇時間（秒）</div>
+          <div className="row">
+            {DECIDE_SECONDS_OPTIONS.map((n) => (
+              <button
+                key={n}
+                className={'chip num' + (decideSeconds === n ? ' on' : '')}
+                onClick={() => onDecideSeconds(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
           <p className="note">遊戲在你的裝置上進行，請保持這個畫面開著，不要鎖屏或切到別的 App。</p>
           <button className="primary" disabled={names.length < 2} onClick={onStart}>
             {names.length < 2 ? '等待其他人加入…' : '開始遊戲'}
           </button>
         </>
       ) : (
-        <p className="waiting">等房主開始遊戲…</p>
+        <>
+          {decideSeconds !== undefined && <p className="waiting">每回合選擇時間 {decideSeconds} 秒</p>}
+          <p className="waiting">等房主開始遊戲…</p>
+        </>
       )}
       <button className="secondary" onClick={onLeave}>
         {isHost ? '關閉房間' : '離開房間'}

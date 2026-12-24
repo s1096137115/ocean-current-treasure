@@ -18,6 +18,7 @@ import {
   takeOver,
   tick,
   type Choice,
+  type GameConfig,
   type GameState,
   type Rng,
   type Seat,
@@ -29,8 +30,13 @@ export class GameEngine {
   private onChange: (s: GameState) => void
   private rng: Rng
 
-  constructor(seats: Seat[], onChange: (s: GameState) => void, rng: Rng = Math.random) {
-    this.state = createGame(seats)
+  constructor(
+    seats: Seat[],
+    onChange: (s: GameState) => void,
+    opts: Partial<GameConfig> = {},
+    rng: Rng = Math.random,
+  ) {
+    this.state = createGame(seats, opts)
     this.onChange = onChange
     this.rng = rng
   }

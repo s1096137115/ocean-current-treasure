@@ -33,5 +33,7 @@ export const ME = { name: '我', color: '#ffd166' }
 
 export const DEFAULT_ROUNDS = 5
 export const DEFAULT_DECIDE_SECONDS = 10
+/** 房主可選的決策倒數秒數 */
+export const DECIDE_SECONDS_OPTIONS: readonly number[] = [5, 10, 15, 20, 30]
 export const MIN_PLAYERS = 3
 export const MAX_PLAYERS = 8

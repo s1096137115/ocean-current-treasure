@@ -61,6 +61,7 @@ export class GuestRoom implements Room {
   }
 
   setTotal() {}
+  setDecideSeconds() {}
   start() {}
   next() {}
 

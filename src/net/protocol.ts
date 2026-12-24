@@ -12,6 +12,8 @@ export interface LobbyInfo {
   myIndex: number
   /** 含電腦玩家的總人數 */
   total: number
+  /** 每回合決策倒數秒數；房主還是舊版網頁時不會有 */
+  decideSeconds?: number
 }
 
 export type RejectReason = 'full' | 'started' | 'version'

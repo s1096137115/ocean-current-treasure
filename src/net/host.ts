@@ -1,9 +1,17 @@
 // 房主：整個房間唯一的權威。規則、倒數、電腦玩家都在這裡跑，加入者只會收到各自的 GameView。
 
 import Peer, { type DataConnection } from 'peerjs'
-import { MAX_PLAYERS, MIN_PLAYERS, fillSeats, toView, type Choice } from '../core'
+import {
+  DECIDE_SECONDS_OPTIONS,
+  DEFAULT_DECIDE_SECONDS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  fillSeats,
+  toView,
+  type Choice,
+} from '../core'
 import { GameEngine } from '../flow/engine'
-import { PROTOCOL, parseGuestMsg, type HostMsg } from './protocol'
+import { PROTOCOL, parseGuestMsg, type HostMsg, type LobbyInfo } from './protocol'
 import { SILENT_MS, newCode, peerErrorText, peerIdOf, watchSilence, type Room, type RoomState } from './room'
 
 interface Member {
@@ -22,6 +30,7 @@ export class HostRoom implements Room {
   private peer!: Peer
   private members: Member[]
   private total = 4
+  private decideSeconds = DEFAULT_DECIDE_SECONDS
   private engine: GameEngine | null = null
   private state: RoomState
   private onChange: (s: RoomState) => void
@@ -56,6 +65,12 @@ export class HostRoom implements Room {
     this.syncLobby()
   }
 
+  setDecideSeconds(n: number) {
+    if (this.engine || !DECIDE_SECONDS_OPTIONS.includes(n)) return
+    this.decideSeconds = n
+    this.syncLobby()
+  }
+
   start() {
     if (this.engine || this.state.status !== 'lobby' || this.members.length < 2) return
     this.members.forEach((m, i) => (m.seat = i))
@@ -70,6 +85,7 @@ export class HostRoom implements Room {
         })
         this.update({ status: 'playing', view: toView(s, HOST_SEAT) })
       },
+      { decideSeconds: this.decideSeconds },
     )
     this.engine.startRound()
   }
@@ -179,11 +195,16 @@ export class HostRoom implements Room {
 
   private syncLobby() {
     if (this.closed || this.engine || this.state.status !== 'lobby') return
-    const names = this.members.map((m) => m.name)
-    this.members.forEach((m, myIndex) => {
-      if (m.conn) this.send(m.conn, { t: 'lobby', lobby: { names, myIndex, total: this.total } })
+    const lobbyOf = (myIndex: number): LobbyInfo => ({
+      names: this.members.map((m) => m.name),
+      myIndex,
+      total: this.total,
+      decideSeconds: this.decideSeconds,
     })
-    this.update({ lobby: { names, myIndex: 0, total: this.total } })
+    this.members.forEach((m, i) => {
+      if (m.conn) this.send(m.conn, { t: 'lobby', lobby: lobbyOf(i) })
+    })
+    this.update({ lobby: lobbyOf(0) })
   }
 
   private send(conn: DataConnection, msg: HostMsg) {
