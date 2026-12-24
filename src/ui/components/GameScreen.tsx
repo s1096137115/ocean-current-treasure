@@ -14,6 +14,7 @@ import {
 } from '../../core'
 import { BottleIcon, ChevronIcon, HazardIcon, Drop } from '../icons'
 import { usePlayerRow } from '../usePlayerRow'
+import { VoyageScene } from './VoyageScene'
 
 export function Avatar({ p, className = '' }: { p: Player; className?: string }) {
   return (
@@ -174,6 +175,7 @@ export function Path({ s }: { s: GameView }) {
 
   return (
     <section data-zone="航線" id="zPath">
+      <VoyageScene s={s} />
       <div className="path" ref={pathRef}>
         {s.path.length ? (
           // 卡片只會往後加，用 index 當 key 即可；最後一張掛 new 讓它掛載時播一次動畫

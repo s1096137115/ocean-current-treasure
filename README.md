@@ -35,7 +35,8 @@ src/
     useGame.ts    單機：engine → React ≈ ViewModel
     useRoom.ts    連線：HostRoom／GuestRoom → React
     App.tsx       畫面切換、手機尺寸預覽、設定
-    components/   各區塊元件
+    useVoyage.ts  海面動畫（GSAP）：遊戲階段 → 船隊動作
+    components/   各區塊元件；VoyageScene 為海面與船隊的圖
     styles.css    樣式（沿用原型）
   main.tsx  進入點
 docs/prototype.html  原始單檔原型（對照用）

@@ -70,7 +70,10 @@ button.plhint{min-height:44px}
 .plhint svg{width:20px;height:20px;color:var(--ink);transition:transform .2s}
 .plhint.open svg{transform:rotate(180deg)}
 
-#zPath{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:10px 0;gap:10px;position:relative}
+#zPath{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 0 10px;gap:10px;position:relative}
+/* 海面動畫吃掉剩餘高度，上下緣淡出融入背景 */
+.voyage{flex:1 1 0;min-height:0;max-height:300px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.voyage svg{display:block;width:100%;height:100%}
 .path{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 10px;scroll-snap-type:x proximity;scrollbar-width:none}
 .path::-webkit-scrollbar{display:none}
 .card{flex:none;width:clamp(64px,19vw,82px);aspect-ratio:5/7;border-radius:10px;background:var(--sand);color:var(--card-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 -4px 0 var(--sand2),0 4px 10px rgba(0,0,0,.25);scroll-snap-align:end;position:relative}
@@ -94,6 +97,8 @@ button.plhint{min-height:44px}
 .hzs span{font-size:13px;padding:2px 8px;border-radius:10px;background:rgba(255,106,77,.18);color:#ffc2b3}
 .hzs span.x2{background:var(--coral);color:#fff}
 .msg{margin:0 16px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25);font-size:14px;text-align:center;min-height:38px}
+/* 固定留兩行高，訊息長短改變時上方海面才不會跟著伸縮 */
+#zPath .msg{min-height:58px;display:grid;place-content:center}
 .msg.hot{background:var(--coral);color:#2b0700;font-weight:700}
 
 #zAct{padding:10px 12px 14px}
@@ -170,7 +175,8 @@ body.zones [data-zone]::after{content:attr(data-zl);position:absolute;right:6px;
  .mine{margin-top:2px;row-gap:0}
  div.plhint{min-height:26px}
  button.plhint{min-height:36px}
- #zPath{gap:6px;padding:4px 0}
+ #zPath{gap:6px;padding:0 0 4px}
+ #zPath .msg{min-height:51px}
  .card{width:56px}
  .card .v{font-size:24px}
  .card.hz svg{width:26px;height:26px}
