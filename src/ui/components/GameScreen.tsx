@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   ME,
   hazardName,
@@ -13,6 +13,7 @@ import {
   type PlayerView,
 } from '../../core'
 import { BottleIcon, ChevronIcon, HazardIcon, Drop } from '../icons'
+import { usePlayerRow } from '../usePlayerRow'
 
 export function Avatar({ p, className = '' }: { p: Player; className?: string }) {
   return (
@@ -45,7 +46,7 @@ const ONE_ROW = 4
 
 /** 左欄固定是自己，右欄才是其他人；只影響顯示，不動實際座位 */
 export function Players({ s }: { s: GameView }) {
-  const [open, setOpen] = useState(false)
+  const { ref, open, toggle } = usePlayerRow()
   const list = others(s)
   const fits = list.length <= ONE_ROW
   const wait = list.filter((p) => p.diving && !p.decided).length
@@ -63,7 +64,7 @@ export function Players({ s }: { s: GameView }) {
         <PlayerCell s={s} p={me(s)} mine />
       </div>
       <div className="rest">
-        <div className={'pls ' + (fits ? 'fit' : open ? 'grid' : 'scroll')}>
+        <div ref={ref} className={'pls ' + (fits ? 'fit' : open ? 'grid' : 'scroll')}>
           {list.map((p) => (
             <PlayerCell key={p.id} s={s} p={p} />
           ))}
@@ -75,7 +76,7 @@ export function Players({ s }: { s: GameView }) {
             className={'plhint' + (open ? ' open' : '')}
             aria-expanded={open}
             aria-label={`${hint}，${open ? '收合玩家清單' : '展開所有玩家'}`}
-            onClick={() => setOpen(!open)}
+            onClick={toggle}
           >
             {hint}
             <ChevronIcon />

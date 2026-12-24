@@ -28,11 +28,12 @@ header .t small{color:var(--dim);font-weight:500;font-size:13px;margin-left:6px}
 .pls{padding:8px 6px 0}
 .pls.fit{display:flex}
 .pls.fit .pl{flex:1}
-.pls.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px}
-/* 橫向清單：每格寬度讓右邊露出半格，提示還能滑；左邊滑到直線就被裁掉 */
-.pls.scroll{display:flex;overflow-x:auto;padding-left:0;padding-right:0;scrollbar-width:none}
+.pls.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px;overflow:hidden}
+/* 橫向清單：每格和展開時幾乎同寬，前幾個人不會跳位；只窄一點，讓右邊露出下一個人，提示還能滑 */
+.pls.scroll{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab}
+.pls.scroll:active{cursor:grabbing}
 .pls.scroll::-webkit-scrollbar{display:none}
-.pls.scroll .pl{flex:0 0 calc(100%/3.5)}
+.pls.scroll .pl{flex:0 0 calc(100%/4.4)}
 .pl{--b:32px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding:10px 2px 6px}
 .av{--s:44px;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;font-weight:700;color:#06242f;position:relative;font-size:calc(var(--s)*.38)}
 .av::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent}
@@ -47,7 +48,7 @@ header .t small{color:var(--dim);font-weight:500;font-size:13px;margin-left:6px}
 .badge.camp{background:#cfd8da;font-size:12px}
 .badge.ok{background:var(--kelp);width:24px;padding:0}
 .pl.me{--b:38px;padding:12px 6px 10px}
-.pl.me .av{--s:56px;transition:width .2s,height .2s}
+.pl.me .av{--s:56px;transition:width .26s,height .26s}
 .mecol.open .pl.me{--b:44px}
 .mecol.open .av{--s:68px}
 .pl.me .nm{color:#fff;font-weight:700;line-height:20px}
