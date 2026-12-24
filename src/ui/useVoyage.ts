@@ -1,5 +1,5 @@
 // 海面動畫（GSAP）：把遊戲階段的變化轉成船隊的動作。只讀 GameView，不影響規則與計時。
-// 各段長度配合 flow/engine.ts 的節奏：出航 900ms、翻牌 1000ms、爆掉 2200ms、揭曉＋結算 2900ms。
+// 各段長度配合 flow/engine.ts 的節奏：出航 2800ms、翻牌 1000ms、爆掉 2200ms、揭曉＋結算 2900ms。
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import gsap from 'gsap'
@@ -140,9 +140,9 @@ export function useVoyage(root: RefObject<SVGSVGElement | null>, s: GameView, W:
         t.set(boat(p), { x: DOCK_X - 10, y: at.get(p.id)!.y, autoAlpha: 0 }, 0)
         t.set(hull(p), { rotation: 0 }, 0)
         t.to(boat(p), { autoAlpha: 1, duration: 0.2 }, i * 0.06)
-        t.to(boat(p), { x: at.get(p.id)!.x, duration: 1.2, ease: 'power2.inOut' }, i * 0.06)
+        t.to(boat(p), { x: at.get(p.id)!.x, duration: 1.7, ease: 'power2.inOut' }, 0.2 + i * 0.06)
       })
-      t.to($('.v-harbor'), { x: HARBOR_OFF, duration: 1.1, ease: 'power1.in' }, 0.5)
+      t.to($('.v-harbor'), { x: HARBOR_OFF, duration: 1.4, ease: 'power1.in' }, 0.8)
     } else {
       // 先回到這個階段該有的樣子，中途才加入畫面或漏掉一段時也不會錯位
       s.players.forEach((p) => {

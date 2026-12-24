@@ -25,6 +25,9 @@ import {
   type Seat,
 } from '../core'
 
+/** 每輪開始到翻第一張牌：要等海面上的船出航就位（ui/useVoyage），再留一點空檔 */
+const DEPART_MS = 2800
+
 export class GameEngine {
   state: GameState
   private timers = new Set<ReturnType<typeof setTimeout>>()
@@ -48,7 +51,7 @@ export class GameEngine {
     if (this.state.phase !== 'idle' && this.state.phase !== 'end') return
     if (this.state.roundEnd?.isLastRound) return
     this.commit(startRound(this.state, this.rng))
-    this.later(() => this.draw(), 900)
+    this.later(() => this.draw(), DEPART_MS)
   }
 
   pick(id: number, c: Choice) {
