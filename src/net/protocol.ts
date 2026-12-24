@@ -3,7 +3,7 @@
 import type { Choice, GameView } from '../core'
 
 /** 訊息格式不相容時加一，避免新舊版網頁連在一起 */
-export const PROTOCOL = 1
+export const PROTOCOL = 2
 export const NAME_MAX = 6
 
 export interface LobbyInfo {

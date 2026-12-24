@@ -1,17 +1,20 @@
 import type { HazardKind } from './types'
 
 export const HAZARDS: ReadonlyArray<{ kind: HazardKind; name: string }> = [
-  { kind: 'jelly', name: '水母' },
-  { kind: 'shark', name: '鯊魚' },
-  { kind: 'swirl', name: '暗流' },
-  { kind: 'air', name: '缺氧' },
-  { kind: 'wreck', name: '坍塌' },
+  { kind: 'storm', name: '暴風雨' },
+  { kind: 'reef', name: '暗礁' },
+  { kind: 'whirl', name: '漩渦' },
+  { kind: 'pirate', name: '海盜' },
+  { kind: 'iceberg', name: '冰山' },
 ]
 
 export const hazardName = (k: HazardKind): string => HAZARDS.find((h) => h.kind === k)!.name
 
 /** 寶藏卡面額 */
 export const TREASURE_VALUES = [1, 2, 3, 4, 5, 5, 7, 7, 9, 11, 11, 13, 14, 15, 17]
+
+/** 漂流瓶面額；第 n 輪開始時把第 n 張洗入牌堆 */
+export const BOTTLE_VALUES = [5, 7, 8, 10, 12]
 
 /** 每種危險卡初始張數 */
 export const HAZARD_COPIES = 3

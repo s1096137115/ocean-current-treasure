@@ -78,7 +78,7 @@ export class GameEngine {
     if (this.state.phase === 'end') return
     if (this.state.phase === 'bust') {
       const name = hazardName(bustCard(this.state)!.hazard)
-      this.later(() => this.commit(endRound(this.state, `${name}出現兩次，探險失敗`)), 2200)
+      this.later(() => this.commit(endRound(this.state, `${name}出現兩次，航行失敗`)), 2200)
       return
     }
     this.later(() => this.decide(), 1000)

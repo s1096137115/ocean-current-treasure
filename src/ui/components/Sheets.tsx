@@ -1,5 +1,5 @@
-import { MAX_PLAYERS, MIN_PLAYERS, ranking, type GameView } from '../../core'
-import { Avatar } from './GameScreen'
+import { MAX_PLAYERS, MIN_PLAYERS, rankOf, ranking, type GameView } from '../../core'
+import { Avatar, BottleCount } from './GameScreen'
 
 export function RoundEndSheet({
   s,
@@ -16,13 +16,16 @@ export function RoundEndSheet({
     <>
       <h2>{end.isLastRound ? '遊戲結束' : `第 ${s.round} 輪結束`}</h2>
       <p>{end.why}</p>
-      {ranking(s).map((p, i) => {
+      {ranking(s).map((p) => {
         const gain = p.camp - p.roundStart
         return (
           <div className="rk" key={p.id}>
-            <span className="num">{i + 1}</span>
+            <span className="num">{rankOf(s, p)}</span>
             <Avatar p={p} />
-            <span>{p.name}</span>
+            <span className="who">
+              {p.name}
+              <BottleCount p={p} />
+            </span>
             <span className={'g' + (gain ? '' : ' z')}>{gain ? '+' + gain : '空手'}</span>
             <b className="num">{p.camp}</b>
           </div>

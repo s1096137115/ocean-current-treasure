@@ -4,19 +4,32 @@ import {
   hazardName,
   me,
   others,
+  pathBottles,
+  sum,
   type Card,
   type GameView,
   type HazardKind,
   type Player,
   type PlayerView,
 } from '../../core'
-import { ChevronIcon, HazardIcon, Drop } from '../icons'
+import { BottleIcon, ChevronIcon, HazardIcon, Drop } from '../icons'
 
 export function Avatar({ p, className = '' }: { p: Player; className?: string }) {
   return (
     <div className={`av ${className}`} style={{ background: p.color }}>
       {p.name.slice(0, 1)}
     </div>
+  )
+}
+
+/** 拿到的漂流瓶數量；沒有就不顯示 */
+export function BottleCount({ p, className = '' }: { p: Player; className?: string }) {
+  if (!p.bottles.length) return null
+  return (
+    <span className={`bottles num ${className}`} aria-label={`漂流瓶 ${p.bottles.length} 個`}>
+      <BottleIcon />
+      {p.bottles.length}
+    </span>
   )
 }
 
@@ -87,7 +100,10 @@ function PlayerCell({ s, p, mine = false }: { s: GameView; p: PlayerView; mine?:
   }
   return (
     <div className={`pl ${st}${mine ? ' me' : ''}`}>
-      <Avatar p={p} />
+      <div className="avw">
+        <Avatar p={p} />
+        <BottleCount p={p} className="corner" />
+      </div>
       {badge}
       {mine ? (
         <>
@@ -125,6 +141,15 @@ function CardView({ c, isNew }: { c: Card; isNew: boolean }) {
       </div>
     )
   }
+  if (c.type === 'bottle') {
+    return (
+      <div className={'card bottle' + (isNew ? ' new' : '') + (c.takenBy === undefined ? '' : ' taken')}>
+        <span className="v num">{c.value}</span>
+        <BottleIcon />
+        <span className="hn">{c.takenBy === undefined ? '漂流瓶' : '已拿走'}</span>
+      </div>
+    )
+  }
   return (
     <div className={'card hz' + (isNew ? ' new' : '') + (c.bust ? ' bust' : '')}>
       <HazardIcon kind={c.hazard} />
@@ -140,13 +165,14 @@ export function Path({ s }: { s: GameView }) {
     if (el) el.scrollLeft = el.scrollWidth
   }, [s.path.length])
 
+  const bottles = pathBottles(s)
   const seen: Partial<Record<HazardKind, number>> = {}
   s.path.forEach((c) => {
     if (c.type === 'hazard') seen[c.hazard] = (seen[c.hazard] ?? 0) + 1
   })
 
   return (
-    <section data-zone="探險路線" id="zPath">
+    <section data-zone="航線" id="zPath">
       <div className="path" ref={pathRef}>
         {s.path.length ? (
           // 卡片只會往後加，用 index 當 key 即可；最後一張掛 new 讓它掛載時播一次動畫
@@ -159,6 +185,11 @@ export function Path({ s }: { s: GameView }) {
         <div className="pool">
           路上剩餘 <Drop />
           <b className="num">{s.pool}</b>
+          {bottles.length > 0 && (
+            <span className="onpath">
+              漂流瓶 ×{bottles.length}（{sum(bottles)}）
+            </span>
+          )}
         </div>
         <div className="hzs">
           {(Object.keys(seen) as HazardKind[]).map((k) => (

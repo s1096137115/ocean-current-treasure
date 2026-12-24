@@ -1,10 +1,12 @@
 // 純資料型別：不依賴 DOM、React 或網路，之後 server 端也能共用。
 
-export type HazardKind = 'jelly' | 'shark' | 'swirl' | 'air' | 'wreck'
+export type HazardKind = 'storm' | 'reef' | 'whirl' | 'pirate' | 'iceberg'
 
 export type Card =
   | { type: 'treasure'; value: number }
   | { type: 'hazard'; hazard: HazardKind; bust?: boolean }
+  /** 漂流瓶：不能平分，獨自返航的人才拿得到。被拿走後卡片仍留在 path，只記下 takenBy */
+  | { type: 'bottle'; value: number; takenBy?: number }
 
 export type Choice = 'go' | 'back'
 
@@ -23,8 +25,10 @@ export interface Player {
   bot: boolean
   /** 原本是真人，斷線後改由電腦接手 */
   takenOver: boolean
-  /** 港口（安全）的水滴 */
+  /** 港口（安全）的水滴，已含拿到的漂流瓶 */
   camp: number
+  /** 拿到的漂流瓶面額；分數已加進 camp，這裡只供顯示 */
+  bottles: number[]
   /** 身上（還沒保住）的水滴 */
   carry: number
   /** 是否還在海上 */
@@ -61,6 +65,8 @@ export interface GameState {
   round: number
   /** 因爆掉而永久移出牌庫的危險卡張數 */
   removed: Partial<Record<HazardKind, number>>
+  /** 已洗入牌堆但還沒翻到的漂流瓶面額，會留到後面幾輪 */
+  hiddenBottles: number[]
   players: Player[]
   path: Card[]
   deck: Card[]

@@ -3,6 +3,7 @@
 
 import {
   BOTS,
+  BOTTLE_VALUES,
   DEFAULT_DECIDE_SECONDS,
   DEFAULT_ROUNDS,
   HAZARDS,
@@ -16,6 +17,12 @@ import type { Card, Choice, GameConfig, GameState, Player, Rng, Seat } from './t
 const clone = (s: GameState): GameState => structuredClone(s)
 
 export const activePlayers = (s: GameState): Player[] => s.players.filter((p) => p.diving)
+
+/** 還留在路上、沒被拿走的漂流瓶面額 */
+export const pathBottles = (s: { path: Card[] }): number[] =>
+  s.path.flatMap((c) => (c.type === 'bottle' && c.takenBy === undefined ? [c.value] : []))
+
+export const sum = (ns: number[]): number => ns.reduce((a, b) => a + b, 0)
 
 export function shuffle<T>(arr: T[], rng: Rng): T[] {
   const a = [...arr]
@@ -45,6 +52,7 @@ export function createGame(seats: Seat[], opts: Partial<GameConfig> = {}): GameS
     config,
     round: 0,
     removed: {},
+    hiddenBottles: [],
     players: seats.map((p, id) => ({
       id,
       name: p.name,
@@ -52,6 +60,7 @@ export function createGame(seats: Seat[], opts: Partial<GameConfig> = {}): GameS
       bot: p.bot,
       takenOver: false,
       camp: 0,
+      bottles: [],
       carry: 0,
       diving: true,
       choice: null,
@@ -72,7 +81,8 @@ export function buildDeck(s: GameState, rng: Rng): Card[] {
   const hazards: Card[] = HAZARDS.flatMap(({ kind }) =>
     Array.from({ length: HAZARD_COPIES - (s.removed[kind] ?? 0) }, () => ({ type: 'hazard' as const, hazard: kind })),
   )
-  return shuffle([...treasures, ...hazards], rng)
+  const bottles: Card[] = s.hiddenBottles.map((value) => ({ type: 'bottle', value }))
+  return shuffle([...treasures, ...hazards, ...bottles], rng)
 }
 
 export function startRound(prev: GameState, rng: Rng): GameState {
@@ -87,6 +97,8 @@ export function startRound(prev: GameState, rng: Rng): GameState {
     p.choice = null
     p.roundStart = p.camp
   })
+  const bottle = BOTTLE_VALUES[s.round - 1]
+  if (bottle !== undefined) s.hiddenBottles.push(bottle)
   s.deck = buildDeck(s, rng)
   s.phase = 'flip'
   s.msg = `第 ${s.round} 輪開始，全員出航`
@@ -113,13 +125,20 @@ export function drawCard(prev: GameState): GameState {
     return s
   }
 
+  if (card.type === 'bottle') {
+    // 翻開後就不再回牌堆：這輪沒人拿走，path 清空時即永久移除
+    s.hiddenBottles = s.hiddenBottles.filter((v) => v !== card.value)
+    s.msg = `發現漂流瓶（${card.value} 分），獨自返航的人才能拿走`
+    return s
+  }
+
   const same = s.path.filter((c) => c.type === 'hazard' && c.hazard === card.hazard).length
   if (same >= 2) {
     card.bust = true
     s.removed[card.hazard] = (s.removed[card.hazard] ?? 0) + 1
     a.forEach((p) => (p.carry = 0))
     s.phase = 'bust'
-    s.msg = `第二次遇到${hazardName(card.hazard)}！海上的人丟掉身上所有水滴`
+    s.msg = `第二次遇到${hazardName(card.hazard)}！海上的人丟掉身上所有水滴${pathBottles(s).length ? '，漂流瓶也漂走了' : ''}`
     return s
   }
   s.msg = `遇到${hazardName(card.hazard)}，再出現一次就會失敗`
@@ -187,7 +206,7 @@ export function reveal(prev: GameState): GameState {
   return s
 }
 
-/** 返航者帶回身上水滴，並平分路上剩餘 */
+/** 返航者帶回身上水滴，並平分路上剩餘；只有一人返航時，另外獨得路上所有漂流瓶 */
 export function settle(prev: GameState): GameState {
   const s = clone(prev)
   const back = activePlayers(s).filter((p) => p.choice === 'back')
@@ -202,6 +221,18 @@ export function settle(prev: GameState): GameState {
     s.msg = share
       ? `返航者帶回身上水滴，並平分路上 ${share * back.length} 顆（每人 ${share}）`
       : '返航者帶回身上水滴（路上不夠分）'
+    const bottles = pathBottles(s)
+    if (bottles.length && back.length === 1) {
+      const [p] = back
+      p.bottles.push(...bottles)
+      p.camp += sum(bottles)
+      s.path.forEach((c) => {
+        if (c.type === 'bottle') c.takenBy ??= p.id
+      })
+      s.msg = `${p.name}獨自返航，拿到漂流瓶 +${sum(bottles)}`
+    } else if (bottles.length) {
+      s.msg += '；多人同時返航，漂流瓶沒人拿'
+    }
   }
   s.phase = 'settle'
   return s
@@ -220,6 +251,10 @@ export function endRound(prev: GameState, why: string): GameState {
   s.roundEnd = { why, isLastRound: s.round >= s.config.rounds }
   return s
 }
+
+/** 名次；同分並列 */
+export const rankOf = (s: { players: Player[] }, p: Player): number =>
+  1 + s.players.filter((x) => x.camp > p.camp).length
 
 /** 本輪排名（港口水滴由多到少） */
 export const ranking = <P extends Player>(s: { players: P[] }): P[] => [...s.players].sort((a, b) => b.camp - a.camp)

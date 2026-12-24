@@ -57,6 +57,12 @@ header .t small{color:var(--dim);font-weight:500;font-size:13px;margin-left:6px}
 .mine b{font-size:15px;text-align:right}
 .mine .risk{color:#ffd9a0}
 .mine .safe{color:var(--kelp)}
+.bottles{display:inline-flex;align-items:center;gap:1px;height:20px;padding:0 6px 0 3px;border-radius:10px;background:#cdf3ea;color:#0b4f43;font-size:12px;font-weight:700}
+.bottles svg{width:15px;height:15px}
+/* 疊在頭像左下角，避開右上的選擇／回港標記 */
+.avw{position:relative}
+.bottles.corner{position:absolute;left:-10px;bottom:-7px;height:17px;padding:0 5px 0 2px;font-size:11px}
+.bottles.corner svg{width:13px;height:13px}
 .flip{animation:flip .5s ease-out both}
 .plhint{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:32px;font-size:13px;color:var(--dim)}
 button.plhint{min-height:44px}
@@ -72,12 +78,17 @@ button.plhint{min-height:44px}
 .card.hz{background:#ffe0d6;box-shadow:inset 0 -4px 0 #f6b9a7,0 4px 10px rgba(0,0,0,.25);color:#7a1f0d}
 .card.hz svg{width:34px;height:34px}
 .card.hz .hn{font-size:13px;font-weight:700}
+.card.bottle{background:#cdf3ea;box-shadow:inset 0 -4px 0 #8fd9c6,0 4px 10px rgba(0,0,0,.25);color:#0b4f43}
+.card.bottle svg{width:26px;height:26px}
+.card.bottle .hn{font-size:13px;font-weight:700}
+.card.taken{opacity:.45}
 .card.bust{outline:3px solid var(--coral);animation:shake .5s}
 .card.new{animation:slide .45s cubic-bezier(.2,.8,.2,1) both}
 .card.empty{background:none;border:2px dashed var(--line);box-shadow:none}
 .info{display:flex;justify-content:space-between;align-items:center;padding:0 16px;gap:8px;flex-wrap:wrap}
 .pool{display:flex;align-items:center;gap:6px;font-size:15px}
 .pool b{font-size:22px}
+.onpath{margin-left:4px;padding:2px 8px;border-radius:10px;background:#cdf3ea;color:#0b4f43;font-size:13px;font-weight:700}
 .hzs{display:flex;gap:4px;flex-wrap:wrap}
 .hzs span{font-size:13px;padding:2px 8px;border-radius:10px;background:rgba(255,106,77,.18);color:#ffc2b3}
 .hzs span.x2{background:var(--coral);color:#fff}
@@ -107,6 +118,7 @@ button.plhint{min-height:44px}
 .sh p{margin:0 0 12px;color:var(--dim);font-size:14px}
 .rk{display:grid;grid-template-columns:28px 36px 1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .rk .av{--s:32px}
+.rk .who{display:flex;align-items:center;gap:6px}
 .rk .g{font-size:13px;color:var(--kelp)}
 .rk .g.z{color:var(--dim)}
 .rk b{font-size:18px;min-width:36px;text-align:right}
@@ -161,6 +173,7 @@ body.zones [data-zone]::after{content:attr(data-zl);position:absolute;right:6px;
  .card{width:56px}
  .card .v{font-size:24px}
  .card.hz svg{width:26px;height:26px}
+ .card.bottle svg{width:20px;height:20px}
  .msg{padding:6px 10px;min-height:0;font-size:13px}
  #zAct{padding:6px 12px 10px}
  .timer{margin-bottom:6px}
