@@ -4,6 +4,7 @@ import { NAME_MAX, cleanName, type LobbyInfo } from '../../net/protocol'
 import { CODE_LENGTH, cleanCode } from '../../net/room'
 import { GearIcon } from '../icons'
 import { DecideSecondsPicker } from './DecideSecondsPicker'
+import { HomeScene } from './HomeScene'
 
 export function MenuHeader({ title, onSettings }: { title: string; onSettings: () => void }) {
   return (
@@ -35,7 +36,10 @@ export function Home({
   const named = !!cleanName(name)
   return (
     <main className="menu">
-      <h1>洋流尋寶</h1>
+      <div className="hero">
+        <HomeScene />
+        <h1>洋流尋寶</h1>
+      </div>
       {notice && (
         <div className="msg hot" role="alert">
           {notice}

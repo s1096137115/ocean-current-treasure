@@ -12,7 +12,7 @@ export const HARBOR_OFF = -170
 /** 碼頭末端，返航的船停在這裡 */
 const DOCK_X = 78
 
-const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches
+export const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches
 
 const fleetX = (W: number) => W * 0.46
 
@@ -30,12 +30,9 @@ function slots(s: GameView, W: number) {
   return at
 }
 
-export function useVoyage(root: RefObject<SVGSVGElement | null>, s: GameView, W: number) {
+/** 一直在動的部分：海浪、遠島、船身搖晃、星光、燈塔、漩渦。首頁與對局共用；回傳的時間軸可調海浪快慢 */
+export function useSeaLoops(root: RefObject<SVGSVGElement | null>) {
   const world = useRef<gsap.core.Timeline | null>(null)
-  const act = useRef<gsap.core.Timeline | null>(null)
-  const played = useRef('')
-
-  // 一直在動的部分：海浪、遠島、船身搖晃、星光、燈塔、漩渦
   useLayoutEffect(() => {
     if (reduced()) return
     const ctx = gsap.context(() => {
@@ -54,13 +51,23 @@ export function useVoyage(root: RefObject<SVGSVGElement | null>, s: GameView, W:
       })
       gsap.to('.v-star', { opacity: 0.25, duration: 1.6, ease: 'sine.inOut', repeat: -1, yoyo: true, stagger: 0.3 })
       gsap.fromTo('.v-beam', { rotation: -7, svgOrigin: '24 -60' }, { rotation: 9, duration: 2.4, ease: 'sine.inOut', repeat: -1, yoyo: true })
-      gsap.to('.v-spin', { rotation: 360, svgOrigin: '0 0', duration: 1.6, ease: 'none', repeat: -1 })
+      // 首頁沒有漩渦
+      gsap.utils.toArray('.v-spin').forEach((el) => {
+        gsap.to(el as SVGElement, { rotation: 360, svgOrigin: '0 0', duration: 1.6, ease: 'none', repeat: -1 })
+      })
     }, root)
     return () => {
       ctx.revert()
       world.current = null
     }
   }, [root])
+  return world
+}
+
+export function useVoyage(root: RefObject<SVGSVGElement | null>, s: GameView, W: number) {
+  const world = useSeaLoops(root)
+  const act = useRef<gsap.core.Timeline | null>(null)
+  const played = useRef('')
 
   // 新出現的漂流瓶從右邊漂進來，之後留在船隊旁邊
   const bottleCount = s.path.filter((c) => c.type === 'bottle').length
@@ -178,7 +185,7 @@ export function useVoyage(root: RefObject<SVGSVGElement | null>, s: GameView, W:
 }
 
 /** 水滴從海面躍出，輪流落到還在海上的船 */
-function collectDrops(t: gsap.core.Timeline, root: Element, value: number, boats: Array<{ x: number; y: number }>, W: number) {
+export function collectDrops(t: gsap.core.Timeline, root: Element, value: number, boats: Array<{ x: number; y: number }>, W: number) {
   const drops = [...root.querySelectorAll('.v-drop')].slice(0, value)
   drops.forEach((el, i) => {
     const to = boats[i % boats.length]

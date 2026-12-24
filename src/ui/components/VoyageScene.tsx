@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { others, me, type GameView, type HazardKind } from '../../core'
 import { DROPS, HARBOR_OFF, useVoyage } from '../useVoyage'
 
 /** 航線區上方的海面：每位玩家一艘船，帆的顏色和頭像相同。純裝飾，資訊仍以卡片與文字為準 */
 export function VoyageScene({ s }: { s: GameView }) {
+  return <SceneBox>{(W, H) => <Sea key={s.players.length} s={s} W={W} H={H} />}</SceneBox>
+}
+
+/** 量出可用大小，換算成畫面單位後才畫內容 */
+export function SceneBox({ children }: { children: (W: number, H: number) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ W: number; H: number } | null>(null)
 
@@ -21,7 +26,7 @@ export function VoyageScene({ s }: { s: GameView }) {
 
   return (
     <div className="voyage" ref={box} aria-hidden="true">
-      {size && <Sea key={s.players.length} s={s} {...size} />}
+      {size && children(size.W, size.H)}
     </div>
   )
 }
@@ -32,21 +37,62 @@ const STARS = [
 ]
 
 /** 海浪：左右各多畫一個週期，往左移一個週期後就能無縫重來 */
-function wave(W: number, y: number, amp: number, period: number) {
+export function wave(W: number, y: number, amp: number, period: number) {
   let d = `M${-period} ${y}`
   for (let x = -period; x < W + period; x += period) d += `q${period / 4} ${-amp} ${period / 2} 0t${period / 2} 0`
   return `${d}V120H${-period}Z`
 }
 
-/** y=0 是海平面，往上為負 */
+/** 海平面在畫面上的位置；海面內容都畫在以它為 y=0 的群組裡，往上為負 */
+export const seaLevel = (H: number) => H - Math.min(64, H * 0.4)
+
 function Sea({ s, W, H }: { s: GameView; W: number; H: number }) {
   const root = useRef<SVGSVGElement>(null)
   useVoyage(root, s, W)
-  const level = H - Math.min(64, H * 0.4)
+  const level = seaLevel(H)
   const bottles = s.path.flatMap((c, i) => (c.type === 'bottle' ? [i] : []))
 
   return (
     <svg ref={root} viewBox={`0 0 ${W} ${H}`}>
+      <Sky W={W} H={H} />
+      <g transform={`translate(0 ${level})`}>
+        <Isles W={W} />
+        <path className="v-wave" data-period="70" data-time="9" d={wave(W, -3, 5, 70)} fill="#0f5068" />
+
+        <g className="v-harbor" transform={`translate(${HARBOR_OFF} 0)`}>
+          <Harbor />
+        </g>
+        {(Object.keys(HAZARD_ART) as HazardKind[]).map((k) => (
+          <g key={k} data-hazard={k} style={{ visibility: 'hidden' }}>
+            {/* 天空矮時把烏雲往下移，才不會被切掉 */}
+            <g transform={`translate(0 ${k === 'storm' ? Math.max(0, 96 - level) : 0})`}>{HAZARD_ART[k]}</g>
+          </g>
+        ))}
+
+        {others(s).map((p) => (
+          <Boat key={p.id} id={p.id} color={p.color} scale={0.66} />
+        ))}
+        <path className="v-wave" data-period="90" data-time="7" d={wave(W, 5, 6, 90)} fill="#0c4459" />
+        {bottles.map((i, n) => (
+          <g key={i} data-bottle={i} transform={`translate(${W - 26 - n * 24} 2)`}>
+            <g className="v-float">
+              <Bottle />
+            </g>
+          </g>
+        ))}
+        <Boat id={me(s).id} color={me(s).color} scale={1.15} mine />
+        <path className="v-wave" data-period="120" data-time="6" d={wave(W, 18, 7, 120)} fill="#0a394b" />
+        <Drops />
+      </g>
+      <rect className="v-flash" width={W} height={H} fill="#eaf6f8" opacity="0" />
+    </svg>
+  )
+}
+
+export function Sky({ W, H }: { W: number; H: number }) {
+  const level = seaLevel(H)
+  return (
+    <>
       <defs>
         <linearGradient id="vSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#061d2b" />
@@ -67,58 +113,50 @@ function Sea({ s, W, H }: { s: GameView; W: number; H: number }) {
         <circle cx="-3" cy="-2" r="2" fill="#b5d6e2" />
         <circle cx="3" cy="3" r="1.4" fill="#b5d6e2" />
       </g>
+    </>
+  )
+}
 
-      <g transform={`translate(0 ${level})`}>
-        <g className="v-isles" fill="#0d4458">
-          {Array.from({ length: Math.ceil(W / 260) + 1 }, (_, i) => (
-            <path key={i} transform={`translate(${i * 260} 0)`} d="M20 4q22-26 40-14t34 14zM150 4q12-14 26-8t24 8z" />
-          ))}
-        </g>
-        <path className="v-wave" data-period="70" data-time="9" d={wave(W, -3, 5, 70)} fill="#0f5068" />
+export function Isles({ W }: { W: number }) {
+  return (
+    <g className="v-isles" fill="#0d4458">
+      {Array.from({ length: Math.ceil(W / 260) + 1 }, (_, i) => (
+        <path key={i} transform={`translate(${i * 260} 0)`} d="M20 4q22-26 40-14t34 14zM150 4q12-14 26-8t24 8z" />
+      ))}
+    </g>
+  )
+}
 
-        <g className="v-harbor" transform={`translate(${HARBOR_OFF} 0)`}>
-          <Harbor />
-        </g>
-        {(Object.keys(HAZARD_ART) as HazardKind[]).map((k) => (
-          <g key={k} data-hazard={k} style={{ visibility: 'hidden' }}>
-            {/* 天空矮時把烏雲往下移，才不會被切掉 */}
-            <g transform={`translate(0 ${k === 'storm' ? Math.max(0, 96 - level) : 0})`}>{HAZARD_ART[k]}</g>
-          </g>
-        ))}
+export function Bottle() {
+  return (
+    <>
+      <path d="M-3-15h6v5q5 2 5 8V7q0 3-3 3h-10q-3 0-3-3v-9q0-6 5-8z" fill="#a9eadb" fillOpacity=".75" stroke="#dffaf3" />
+      <path d="M0-4q-4 5-4 7a4 4 0 0 0 8 0q0-2-4-7z" fill="#e6fbff" />
+      <path d="M-2.5-18h5v3h-5z" fill="#c79a6b" />
+    </>
+  )
+}
 
-        {others(s).map((p) => (
-          <Boat key={p.id} id={p.id} color={p.color} scale={0.66} />
-        ))}
-        <path className="v-wave" data-period="90" data-time="7" d={wave(W, 5, 6, 90)} fill="#0c4459" />
-        {bottles.map((i, n) => (
-          <g key={i} data-bottle={i} transform={`translate(${W - 26 - n * 24} 2)`}>
-            <g className="v-float">
-              <path d="M-3-15h6v5q5 2 5 8V7q0 3-3 3h-10q-3 0-3-3v-9q0-6 5-8z" fill="#a9eadb" fillOpacity=".75" stroke="#dffaf3" />
-              <path d="M0-4q-4 5-4 7a4 4 0 0 0 8 0q0-2-4-7z" fill="#e6fbff" />
-              <path d="M-2.5-18h5v3h-5z" fill="#c79a6b" />
-            </g>
-          </g>
-        ))}
-        <Boat id={me(s).id} color={me(s).color} scale={1.15} mine />
-        <path className="v-wave" data-period="120" data-time="6" d={wave(W, 18, 7, 120)} fill="#0a394b" />
-        {Array.from({ length: DROPS }, (_, i) => (
-          <path
-            key={i}
-            className="v-drop"
-            style={{ visibility: 'hidden' }}
-            d="M0-7q-5 6-5 9a5 5 0 0 0 10 0q0-3-5-9z"
-            fill="#bfeaff"
-            stroke="#6fbfe0"
-          />
-        ))}
-      </g>
-      <rect className="v-flash" width={W} height={H} fill="#eaf6f8" opacity="0" />
-    </svg>
+/** 平常藏著，播放水滴動畫時才出現 */
+export function Drops() {
+  return (
+    <>
+      {Array.from({ length: DROPS }, (_, i) => (
+        <path
+          key={i}
+          className="v-drop"
+          style={{ visibility: 'hidden' }}
+          d="M0-7q-5 6-5 9a5 5 0 0 0 10 0q0-3-5-9z"
+          fill="#bfeaff"
+          stroke="#6fbfe0"
+        />
+      ))}
+    </>
   )
 }
 
 /** 由外到內：位置（data-boat）→ 朝向 → 搖晃，各自獨立才能同時播放 */
-function Boat({ id, color, scale, mine = false }: { id: number; color: string; scale: number; mine?: boolean }) {
+export function Boat({ id, color, scale, mine = false }: { id: number; color: string; scale: number; mine?: boolean }) {
   return (
     <g data-boat={id} style={{ visibility: 'hidden' }}>
       <g data-face={id}>
@@ -137,7 +175,7 @@ function Boat({ id, color, scale, mine = false }: { id: number; color: string; s
   )
 }
 
-function Harbor() {
+export function Harbor() {
   return (
     <>
       <path className="v-beam" d="M24-62L150-84V-40Z" fill="url(#vBeam)" />
@@ -153,7 +191,7 @@ function Harbor() {
   )
 }
 
-const HAZARD_ART: Record<HazardKind, React.ReactNode> = {
+export const HAZARD_ART: Record<HazardKind, ReactNode> = {
   storm: (
     <>
       <g stroke="#9fc3cc" strokeWidth="1.2" opacity=".7">
