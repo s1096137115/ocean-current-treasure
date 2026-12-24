@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS, rankOf, ranking, type GameView } from '../../core'
+import { DecideSecondsPicker } from './DecideSecondsPicker'
 import { Avatar, BottleCount } from './GameScreen'
 
 export function RoundEndSheet({
@@ -52,6 +53,8 @@ export const FRAMES: Record<string, [number, number] | null> = {
 
 export interface UiConfig {
   n: number
+  /** 單機的每回合選擇時間；連線時由房主在等候室決定 */
+  decideSeconds: number
   frame: string
   zones: boolean
 }
@@ -60,21 +63,21 @@ export function SettingsSheet({
   cfg,
   onChange,
   onClose,
-  showCount,
+  solo,
   onLeave,
 }: {
   cfg: UiConfig
   onChange: (c: UiConfig) => void
   onClose: () => void
-  /** 只有單機對局中才能在這裡改人數 */
-  showCount: boolean
+  /** 只有單機對局中才能在這裡改人數與選擇時間 */
+  solo: boolean
   onLeave?: { label: string; run: () => void }
 }) {
   const counts = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
   return (
     <>
       <h2>設定</h2>
-      {showCount && (
+      {solo && (
         <>
           <p>改人數會重新開局。</p>
           <div className="lbl">玩家人數（含你）</div>
@@ -84,6 +87,10 @@ export function SettingsSheet({
                 {n}
               </button>
             ))}
+          </div>
+          <DecideSecondsPicker value={cfg.decideSeconds} onChange={(decideSeconds) => onChange({ ...cfg, decideSeconds })} />
+          <div className="note" style={{ margin: '-6px 0 14px' }}>
+            改時間不會重新開局，從下一次選擇開始生效。
           </div>
         </>
       )}

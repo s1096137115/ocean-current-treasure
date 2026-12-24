@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { DEFAULT_DECIDE_SECONDS } from '../core'
 import { cleanName } from '../net/protocol'
 import { GameTable } from './components/GameTable'
 import { Home, Lobby, MenuHeader } from './components/Menu'
@@ -9,7 +10,7 @@ import { useRoom } from './useRoom'
 const NAME_KEY = 'nickname'
 
 export default function App() {
-  const [cfg, setCfg] = useState<UiConfig>({ n: 5, frame: '390x844', zones: false })
+  const [cfg, setCfg] = useState<UiConfig>({ n: 5, decideSeconds: DEFAULT_DECIDE_SECONDS, frame: '390x844', zones: false })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [caption, setCaption] = useState('')
   const [solo, setSolo] = useState(false)
@@ -56,7 +57,7 @@ export default function App() {
     settingsOpen && (
       <SettingsSheet
         cfg={cfg}
-        showCount={solo}
+        solo={solo}
         onChange={(next) => {
           if (next.n !== cfg.n) closeSettings() // 改人數會重新開局
           setCfg(next)
@@ -78,7 +79,7 @@ export default function App() {
   let screen: ReactNode
   if (solo) {
     const leave = { label: '回首頁', run: () => setSolo(false) }
-    screen = <SoloGame n={cfg.n} onSettings={openSettings} settings={settings(leave)} />
+    screen = <SoloGame n={cfg.n} decideSeconds={cfg.decideSeconds} onSettings={openSettings} settings={settings(leave)} />
   } else if (r?.status === 'playing' && r.view) {
     const isHost = r.role === 'host'
     const leave = { label: isHost ? '關閉房間（這局會結束）' : '離開這局（由電腦接手）', run: online.leave }
@@ -152,8 +153,18 @@ function Sheet({ children }: { children: ReactNode }) {
   )
 }
 
-function SoloGame({ n, onSettings, settings }: { n: number; onSettings: () => void; settings: ReactNode }) {
-  const { view: s, choose, nextRound } = useGame(n)
+function SoloGame({
+  n,
+  decideSeconds,
+  onSettings,
+  settings,
+}: {
+  n: number
+  decideSeconds: number
+  onSettings: () => void
+  settings: ReactNode
+}) {
+  const { view: s, choose, nextRound } = useGame(n, decideSeconds)
   if (!s) return null
   return (
     <>

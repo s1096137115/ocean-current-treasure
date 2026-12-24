@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { DECIDE_SECONDS_OPTIONS, MAX_PLAYERS, MIN_PLAYERS, fillSeats } from '../../core'
+import { MAX_PLAYERS, MIN_PLAYERS, fillSeats } from '../../core'
 import { NAME_MAX, cleanName, type LobbyInfo } from '../../net/protocol'
 import { CODE_LENGTH, cleanCode } from '../../net/room'
 import { GearIcon } from '../icons'
+import { DecideSecondsPicker } from './DecideSecondsPicker'
 
 export function MenuHeader({ title, onSettings }: { title: string; onSettings: () => void }) {
   return (
@@ -139,18 +140,7 @@ export function Lobby({
               </button>
             ))}
           </div>
-          <div className="lbl">每回合選擇時間（秒）</div>
-          <div className="row">
-            {DECIDE_SECONDS_OPTIONS.map((n) => (
-              <button
-                key={n}
-                className={'chip num' + (decideSeconds === n ? ' on' : '')}
-                onClick={() => onDecideSeconds(n)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <DecideSecondsPicker value={decideSeconds} onChange={onDecideSeconds} />
           <p className="note">遊戲在你的裝置上進行，請保持這個畫面開著，不要鎖屏或切到別的 App。</p>
           <button className="primary" disabled={names.length < 2} onClick={onStart}>
             {names.length < 2 ? '等待其他人加入…' : '開始遊戲'}

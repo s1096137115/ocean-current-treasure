@@ -29,6 +29,7 @@ export class GameEngine {
   private timers = new Set<ReturnType<typeof setTimeout>>()
   private onChange: (s: GameState) => void
   private rng: Rng
+  private nextDecideSeconds: number
 
   constructor(
     seats: Seat[],
@@ -37,6 +38,7 @@ export class GameEngine {
     rng: Rng = Math.random,
   ) {
     this.state = createGame(seats, opts)
+    this.nextDecideSeconds = this.state.config.decideSeconds
     this.onChange = onChange
     this.rng = rng
   }
@@ -52,6 +54,11 @@ export class GameEngine {
     if (this.state.phase !== 'decide') return
     this.commit(pick(this.state, id, c))
     if (everyoneDecided(this.state)) this.later(() => this.reveal(), 500)
+  }
+
+  /** 對局中改選擇時間；進行中的倒數不變，下一次選擇才套用 */
+  setDecideSeconds(n: number) {
+    this.nextDecideSeconds = n
   }
 
   /** 真人斷線，座位改由電腦接手；若正在決策且還沒選，電腦馬上開始想 */
@@ -91,7 +98,8 @@ export class GameEngine {
   }
 
   private decide() {
-    this.commit(beginDecision(this.state))
+    const config = { ...this.state.config, decideSeconds: this.nextDecideSeconds }
+    this.commit(beginDecision({ ...this.state, config }))
     const active = activePlayers(this.state)
     const fast = active.every((p) => p.bot) // 沒有真人在海上就不用等太久
     active.forEach((p) => {
