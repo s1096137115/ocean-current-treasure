@@ -17,6 +17,7 @@ import {
   startRound,
   takeOver,
   tick,
+  toBotView,
   type Choice,
   type GameConfig,
   type GameState,
@@ -109,7 +110,7 @@ export class GameEngine {
   }
 
   private botThink(id: number, ms: number) {
-    this.later(() => this.pick(id, botChoice(this.state, this.state.players[id], this.rng)), ms)
+    this.later(() => this.pick(id, botChoice(toBotView(this.state), this.state.players[id], this.rng)), ms)
   }
 
   private tick() {

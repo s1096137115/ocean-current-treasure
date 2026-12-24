@@ -1,6 +1,7 @@
 // 遊戲規則：全部是純函式（舊 state -> 新 state），不碰 DOM、不排計時器。
 // 「什麼時候呼叫下一步」由呼叫端（ui/useGame 或日後的 server）決定。
 
+import { botChoice, toBotView } from './bot'
 import {
   BOTS,
   BOTTLE_VALUES,
@@ -157,13 +158,6 @@ export function beginDecision(prev: GameState): GameState {
   return s
 }
 
-/** 電腦玩家的簡易 AI：身上越多、危險越多、路上越多，越想返航 */
-export function botChoice(s: GameState, p: Player, rng: Rng): Choice {
-  const hazardCount = s.path.filter((c) => c.type === 'hazard').length
-  const pr = Math.min(0.9, 0.06 + p.carry * 0.025 + hazardCount * 0.13 + s.pool * 0.02)
-  return rng() < pr ? 'back' : 'go'
-}
-
 export function pick(prev: GameState, playerId: number, choice: Choice): GameState {
   if (prev.phase !== 'decide') return prev
   const p0 = prev.players[playerId]
@@ -191,7 +185,7 @@ export function tick(prev: GameState, rng: Rng): GameState {
   s.left--
   if (s.left <= 0) {
     s.players.forEach((p) => {
-      if (p.diving && !p.choice) p.choice = p.bot ? botChoice(s, p, rng) : 'back'
+      if (p.diving && !p.choice) p.choice = p.bot ? botChoice(toBotView(s), p, rng) : 'back'
     })
   }
   return s
