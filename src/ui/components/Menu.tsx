@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MAX_PLAYERS, MIN_PLAYERS, fillSeats } from '../../core'
 import { NAME_MAX, cleanName, type LobbyInfo } from '../../net/protocol'
 import { CODE_LENGTH, cleanCode } from '../../net/room'
+import { versionLabel } from '../../version'
 import { GearIcon } from '../icons'
 import { DecideSecondsPicker } from './DecideSecondsPicker'
 import { HomeScene } from './HomeScene'
@@ -79,6 +80,7 @@ export function Home({
         </button>
       </form>
       {!named && <p className="note">連線對戰要先填暱稱。</p>}
+      <p className="ver">{versionLabel}</p>
     </main>
   )
 }

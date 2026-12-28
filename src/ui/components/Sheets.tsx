@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS, rankOf, ranking, type GameView } from '../../core'
+import { buildTimeLabel, versionLabel } from '../../version'
 import { DecideSecondsPicker } from './DecideSecondsPicker'
 import { Avatar, BottleCount } from './GameScreen'
 
@@ -110,6 +111,9 @@ export function SettingsSheet({
         <button className={'chip' + (cfg.zones ? ' on' : '')} onClick={() => onChange({ ...cfg, zones: !cfg.zones })}>
           {cfg.zones ? '開啟' : '關閉'}
         </button>
+      </div>
+      <div className="ver">
+        版本 {versionLabel}・{buildTimeLabel} 建置
       </div>
       <button className="primary" onClick={onClose}>
         完成
