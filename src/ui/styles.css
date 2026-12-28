@@ -134,6 +134,9 @@ button.plhint{min-height:44px}
 .chip.on{background:var(--kelp);color:#04261e}
 .lbl{font-size:14px;font-weight:700;margin-top:4px}
 .note{font-size:13px;color:var(--dim)}
+/* 版號：首頁貼底、設定裡放在按鈕上方 */
+.ver{font-size:12px;color:var(--dim);text-align:center;font-variant-numeric:tabular-nums}
+.menu>.ver{margin-top:auto;padding-top:14px;opacity:.75}
 
 .secondary{width:100%;min-height:48px;border-radius:16px;background:rgba(255,255,255,.08);font-weight:600;margin-top:10px}
 .primary[disabled],.secondary[disabled],.chip[disabled]{opacity:.35;cursor:default}

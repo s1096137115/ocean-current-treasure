@@ -40,6 +40,7 @@ src/
     components/   各區塊元件；VoyageScene 為對局的海面與船隊，HomeScene 為首頁的海面
     styles.css    樣式（沿用原型）
   main.tsx  進入點
+  version.ts  版號（建置時注入的版本、commit 短碼、建置時間）
 docs/prototype.html  原始單檔原型（對照用）
 ```
 
@@ -59,6 +60,14 @@ docs/prototype.html  原始單檔原型（對照用）
 電腦會記住已翻開的牌，算出下一張失敗的機率，再衡量身上與路上的水滴、漂流瓶、海上人數，以及和最高分對手的差距：領先時保守，落後時冒險。它看不到牌堆順序，也看不到別人尚未揭曉的選擇；選擇帶有隨機，不會每次相同。真人斷線後由電腦接手的座位也用同一套判斷。
 
 權重寫在 `src/core/bot.ts`，由電腦自我對戰調整而得；改動規則、牌組或漂流瓶分數後應重新調整。
+
+## 版號
+
+首頁底部與設定面板會顯示 `v<版本> · <commit 短碼>`，設定裡另附建置時間，方便確認手上這份是不是最新版。
+
+- 版本取自 `package.json` 的 `version`；要發新版就改這裡。
+- commit 短碼在 GitHub Actions 上取 `GITHUB_SHA`，本機用 `git rev-parse`；沒有 git 時顯示 `dev`。
+- 連線相容性另由 `src/net/protocol.ts` 的 `PROTOCOL` 檢查：訊息格式不相容時才加一，和顯示用的版號分開。
 
 ## 部署
 
